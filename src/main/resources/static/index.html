@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор калорий</title>
+    <style>
+        /* CSS переменные для светлой и темной темы */
+        :root {
+            --bg-color: #f5f5f5;
+            --container-bg: white;
+            --text-color: #333;
+            --border-color: #ddd;
+            --item-bg: #f9f9f9;
+            --shadow-color: rgba(0,0,0,0.1);
+            --primary-color: #e67e22;
+            --primary-hover: #d35400;
+            --danger-color: #e74c3c;
+            --danger-hover: #c0392b;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --input-bg: white;
+        }
+
+        /* Темная тема */
+        [data-theme="dark"] {
+            --bg-color: #1a1a1a;
+            --container-bg: #2d2d2d;
+            --text-color: #f0f0f0;
+            --border-color: #404040;
+            --item-bg: #363636;
+            --shadow-color: rgba(0,0,0,0.3);
+            --primary-color: #f39c12;
+            --primary-hover: #e67e22;
+            --danger-color: #c0392b;
+            --danger-hover: #e74c3c;
+            --success-color: #27ae60;
+            --warning-color: #f1c40f;
+            --input-bg: #404040;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            background-color: var(--container-bg);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+        }
+
+        h1, h2, h3 {
+            color: var(--text-color);
+        }
+
+        h1 {
+            text-align: center;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* Шапка с переключателем темы */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .theme-switch {
+            background-color: var(--item-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .theme-switch:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Категории */
+        .categories {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .category-btn {
+            padding: 8px 16px;
+            border: 2px solid var(--primary-color);
+            background-color: transparent;
+            color: var(--text-color);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .category-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .category-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Поиск */
+        .search-box {
+            width: 100%;
+            padding: 12px 15px;
+            margin: 10px 0 20px 0;
+            border: 2px solid var(--border-color);
+            border-radius: 25px;
+            font-size: 16px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            box-sizing: border-box;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        /* Статистика калорий */
+        .calorie-stats {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            text-align: center;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        /* Сообщения */
+        #message {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .error {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .success {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        /* Список продуктов */
+        .product-list {
+            background-color: var(--item-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        #products {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .product-item {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 0.5fr 0.5fr;
+            align-items: center;
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color 0.3s;
+            cursor: pointer;
+        }
+
+        .product-item:hover {
+            background-color: rgba(230, 126, 34, 0.1);
+        }
+
+        .product-item.editing {
+            background-color: rgba(230, 126, 34, 0.2);
+            border: 2px solid var(--primary-color);
+            border-radius: 8px;
+        }
+
+        .product-item:last-child {
+            border-bottom: none;
+        }
+
+        .product-name {
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        .product-calories {
+            color: var(--primary-color);
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .product-category {
+            color: var(--text-color);
+            opacity: 0.7;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .product-actions {
+            display: flex;
+            gap: 5px;
+            justify-content: flex-end;
+        }
+
+        .edit-btn, .delete-btn, .save-btn, .cancel-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .edit-btn {
+            background-color: var(--warning-color);
+            color: white;
+        }
+
+        .edit-btn:hover {
+            background-color: #e67e22;
+        }
+
+        .delete-btn {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .save-btn {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .cancel-btn {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        /* Форма добавления */
+        .add-form {
+            background-color: var(--item-bg);
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: var(--text-color);
+            opacity: 0.8;
+        }
+
+        input, select {
+            padding: 10px 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 15px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .add-btn {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+
+        .add-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* Режим редактирования */
+        .edit-input {
+            width: 70px;
+            padding: 5px;
+            border: 2px solid var(--primary-color);
+            border-radius: 4px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            text-align: center;
+        }
+
+        .edit-select {
+            width: 100px;
+            padding: 5px;
+            border: 2px solid var(--primary-color);
+            border-radius: 4px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+        }
+
+        /* Кнопка сброса */
+        .reset-btn {
+            background-color: var(--danger-color);
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .reset-btn:hover {
+            background-color: var(--danger-hover);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🍎 Калькулятор калорий 🥑</h1>
+        <button class="theme-switch" onclick="toggleTheme()" id="themeToggle">
+            🌙 Темная тема
+        </button>
+    </div>
+
+    <!-- Категории -->
+    <div class="categories">
+        <button class="category-btn active" onclick="filterByCategory('all')">Все</button>
+        <button class="category-btn" onclick="filterByCategory('фрукты')">🍎 Фрукты</button>
+        <button class="category-btn" onclick="filterByCategory('овощи')">🥕 Овощи</button>
+        <button class="category-btn" onclick="filterByCategory('молочные')">🥛 Молочные</button>
+        <button class="category-btn" onclick="filterByCategory('мясо')">🥩 Мясо</button>
+        <button class="category-btn" onclick="filterByCategory('хлебобулочные')">🍞 Хлебобулочные</button>
+        <button class="category-btn" onclick="filterByCategory('напитки')">🥤 Напитки</button>
+        <button class="category-btn" onclick="filterByCategory('сладости')">🍪 Сладости</button>
+    </div>
+
+    <!-- Поиск -->
+    <input type="text" class="search-box" id="searchInput" placeholder="🔍 Поиск продуктов..." onkeyup="filterProducts()">
+
+    <!-- Сообщения -->
+    <div id="message"></div>
+
+    <!-- Статистика калорий -->
+    <div class="calorie-stats">
+        <div class="stat-item">
+            <div class="stat-label">Всего продуктов</div>
+            <div class="stat-value" id="totalProducts">0</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-label">Средняя калорийность</div>
+            <div class="stat-value" id="avgCalories">0</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-label">Сумма калорий</div>
+            <div class="stat-value" id="sumCalories">0</div>
+        </div>
+    </div>
+
+    <!-- Список продуктов -->
+    <div class="product-list">
+        <h2>📋 Список продуктов:</h2>
+        <div id="products"></div>
+    </div>
+
+    <!-- Форма добавления -->
+    <div class="add-form">
+        <h3>➕ Добавить новый продукт</h3>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Название продукта:</label>
+                <input type="text" id="productName" placeholder="Например: яблоко">
+            </div>
+            <div class="form-group">
+                <label>Калорийность (ккал):</label>
+                <input type="number" id="productCalories" placeholder="100">
+            </div>
+            <div class="form-group">
+                <label>Категория:</label>
+                <select id="productCategory">
+                    <option value="фрукты">🍎 Фрукты</option>
+                    <option value="овощи">🥕 Овощи</option>
+                    <option value="молочные">🥛 Молочные</option>
+                    <option value="мясо">🥩 Мясо</option>
+                    <option value="хлебобулочные">🍞 Хлебобулочные</option>
+                    <option value="напитки">🥤 Напитки</option>
+                    <option value="сладости">🍪 Сладости</option>
+                    <option value="другое">📦 Другое</option>
+                </select>
+            </div>
+        </div>
+        <button class="add-btn" onclick="addProduct()">➕ Добавить продукт</button>
+    </div>
+
+    <!-- Кнопка сброса дневной суммы -->
+    <button class="reset-btn" onclick="resetDailySum()">🔄 Сбросить дневную сумму</button>
+</div>
+
+<script>
+    // Категории для продуктов
+    const productCategories = {
+        'яблоко': 'фрукты',
+        'банан': 'фрукты',
+        'апельсин': 'фрукты',
+        'хлеб': 'хлебобулочные',
+        'молоко': 'молочные',
+        'сыр': 'молочные',
+        'курица': 'мясо',
+        'говядина': 'мясо',
+        'морковь': 'овощи',
+        'картофель': 'овощи',
+        'капуста': 'овощи',
+        'помидор': 'овощи',
+        'огурец': 'овощи',
+        'вода': 'напитки',
+        'чай': 'напитки',
+        'кофе': 'напитки',
+        'печенье': 'сладости',
+        'шоколад': 'сладости',
+        'мороженое': 'сладости'
+    };
+
+    // Текущая категория для фильтрации
+    let currentCategory = 'all';
+    // Текущий продукт в режиме редактирования
+    let editingProductId = null;
+    // Дневная сумма калорий
+    let dailyCalories = JSON.parse(localStorage.getItem('dailyCalories')) || [];
+
+    // Загрузить продукты при открытии страницы
+    window.onload = function() {
+        loadProducts();
+        updateCalorieStats();
+        checkTheme();
+    };
+
+    // Проверка сохраненной темы
+    function checkTheme() {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.getElementById('themeToggle').innerHTML = '☀️ Светлая тема';
+        }
+    }
+
+    // Переключение темы
+    function toggleTheme() {
+        const html = document.documentElement;
+        const currentTheme = html.getAttribute('data-theme');
+        const themeToggle = document.getElementById('themeToggle');
+
+        if (currentTheme === 'dark') {
+            html.removeAttribute('data-theme');
+            themeToggle.innerHTML = '🌙 Темная тема';
+            localStorage.setItem('theme', 'light');
+        } else {
+            html.setAttribute('data-theme', 'dark');
+            themeToggle.innerHTML = '☀️ Светлая тема';
+            localStorage.setItem('theme', 'dark');
+        }
+    }
+
+    // Базовый URL API
+    const API_URL = 'http://localhost:8080/api/calories';
+
+    // Загрузка продуктов
+    function loadProducts() {
+        fetch(API_URL + '/products')
+            .then(response => response.json())
+            .then(products => {
+                // Добавляем категории к продуктам
+                const productsWithCategories = products.map(product => ({
+                    ...product,
+                    category: productCategories[product.name.toLowerCase()] || 'другое'
+                }));
+                displayProducts(productsWithCategories);
+                updateStats(productsWithCategories);
+            })
+            .catch(error => {
+                showMessage('Ошибка загрузки: ' + error, 'error');
+            });
+    }
+
+    // Отображение продуктов
+    function displayProducts(products) {
+        const container = document.getElementById('products');
+        container.innerHTML = '';
+
+        // Фильтруем по категории
+        const filteredProducts = currentCategory === 'all'
+            ? products
+            : products.filter(p => p.category === currentCategory);
+
+        // Фильтруем по поиску
+        const searchText = document.getElementById('searchInput').value.toLowerCase();
+        const searchedProducts = searchText
+            ? filteredProducts.filter(p => p.name.toLowerCase().includes(searchText))
+            : filteredProducts;
+
+        searchedProducts.forEach(product => {
+            const productDiv = document.createElement('div');
+            productDiv.className = 'product-item';
+            if (editingProductId === product.name) {
+                productDiv.classList.add('editing');
+                // Режим редактирования
+                productDiv.innerHTML = `
+                    <input type="text" class="edit-input" id="editName" value="${product.name}" placeholder="Название">
+                    <input type="number" class="edit-input" id="editCalories" value="${product.calories}" placeholder="Ккал">
+                    <select class="edit-select" id="editCategory">
+                        <option value="фрукты" ${product.category === 'фрукты' ? 'selected' : ''}>🍎 Фрукты</option>
+                        <option value="овощи" ${product.category === 'овощи' ? 'selected' : ''}>🥕 Овощи</option>
+                        <option value="молочные" ${product.category === 'молочные' ? 'selected' : ''}>🥛 Молочные</option>
+                        <option value="мясо" ${product.category === 'мясо' ? 'selected' : ''}>🥩 Мясо</option>
+                        <option value="хлебобулочные" ${product.category === 'хлебобулочные' ? 'selected' : ''}>🍞 Хлебобулочные</option>
+                        <option value="напитки" ${product.category === 'напитки' ? 'selected' : ''}>🥤 Напитки</option>
+                        <option value="сладости" ${product.category === 'сладости' ? 'selected' : ''}>🍪 Сладости</option>
+                        <option value="другое" ${product.category === 'другое' ? 'selected' : ''}>📦 Другое</option>
+                    </select>
+                    <div class="product-actions">
+                        <button class="save-btn" onclick="saveEdit('${product.name}')">💾 Сохранить</button>
+                        <button class="cancel-btn" onclick="cancelEdit()">❌ Отмена</button>
+                    </div>
+                `;
+            } else {
+                // Обычный режим
+                productDiv.innerHTML = `
+                    <span class="product-name">${product.name}</span>
+                    <span class="product-calories">${product.calories} ккал</span>
+                    <span class="product-category">${getCategoryEmoji(product.category)} ${product.category}</span>
+                    <div class="product-actions">
+                        <button class="edit-btn" onclick="startEdit('${product.name}')">✏️</button>
+                        <button class="delete-btn" onclick="deleteProduct('${product.name}')">🗑️</button>
+                    </div>
+                `;
+            }
+            container.appendChild(productDiv);
+        });
+    }
+
+    // Получить эмодзи для категории
+    function getCategoryEmoji(category) {
+        const emojis = {
+            'фрукты': '🍎',
+            'овощи': '🥕',
+            'молочные': '🥛',
+            'мясо': '🥩',
+            'хлебобулочные': '🍞',
+            'напитки': '🥤',
+            'сладости': '🍪',
+            'другое': '📦'
+        };
+        return emojis[category] || '📦';
+    }
+
+    // Начать редактирование
+    function startEdit(productName) {
+        editingProductId = productName;
+        loadProducts();
+    }
+
+    // Отмена редактирования
+    function cancelEdit() {
+        editingProductId = null;
+        loadProducts();
+    }
+
+    // Сохранить редактирование
+    function saveEdit(oldName) {
+        const newName = document.getElementById('editName').value.trim();
+        const newCalories = parseInt(document.getElementById('editCalories').value);
+        const newCategory = document.getElementById('editCategory').value;
+
+        if (!newName || !newCalories) {
+            showMessage('Заполните все поля!', 'error');
+            return;
+        }
+
+        // Обновляем категорию в словаре
+        productCategories[newName.toLowerCase()] = newCategory;
+
+        fetch(API_URL + '/products/' + encodeURIComponent(oldName) + '?calories=' + newCalories, {
+            method: 'PUT'
+        })
+        .then(response => {
+            if (response.ok) {
+                showMessage('Продукт обновлен!', 'success');
+                editingProductId = null;
+                loadProducts();
+            } else {
+                showMessage('Ошибка обновления', 'error');
+            }
+        })
+        .catch(error => {
+            showMessage('Ошибка: ' + error, 'error');
+        });
+    }
+
+    // Добавить продукт
+    function addProduct() {
+        const name = document.getElementById('productName').value.trim().toLowerCase();
+        const calories = parseInt(document.getElementById('productCalories').value);
+        const category = document.getElementById('productCategory').value;
+
+        if (!name || !calories) {
+            showMessage('Заполните все поля!', 'error');
+            return;
+        }
+
+        // Сохраняем категорию
+        productCategories[name] = category;
+
+        fetch(API_URL + '/products', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                name: name,
+                calories: calories
+            })
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            } else {
+                return response.json().then(data => {
+                    throw new Error(data.error || 'Ошибка добавления');
+                });
+            }
+        })
+        .then(() => {
+            showMessage('Продукт успешно добавлен!', 'success');
+            document.getElementById('productName').value = '';
+            document.getElementById('productCalories').value = '';
+            loadProducts();
+        })
+        .catch(error => {
+            showMessage(error.message, 'error');
+        });
+    }
+
+    // Удалить продукт
+    function deleteProduct(name) {
+        if (!confirm(`Удалить продукт "${name}"?`)) return;
+
+        fetch(API_URL + '/products/' + encodeURIComponent(name), {
+            method: 'DELETE'
+        })
+        .then(response => {
+            if (response.ok) {
+                showMessage('Продукт удален', 'success');
+                // Удаляем из дневной суммы если был
+                dailyCalories = dailyCalories.filter(item => item.product !== name);
+                localStorage.setItem('dailyCalories', JSON.stringify(dailyCalories));
+                loadProducts();
+                updateCalorieStats();
+            } else {
+                showMessage('Ошибка удаления', 'error');
+            }
+        })
+        .catch(error => {
+            showMessage('Ошибка: ' + error, 'error');
+        });
+    }
+
+    // Фильтр по категории
+    function filterByCategory(category) {
+        currentCategory = category;
+
+        // Обновляем активную кнопку
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        loadProducts();
+    }
+
+    // Поиск продуктов
+    function filterProducts() {
+        loadProducts();
+    }
+
+    // Обновить статистику
+    function updateStats(products) {
+        const totalProducts = products.length;
+        const sumCalories = products.reduce((sum, p) => sum + p.calories, 0);
+        const avgCalories = totalProducts > 0 ? Math.round(sumCalories / totalProducts) : 0;
+
+        document.getElementById('totalProducts').textContent = totalProducts;
+        document.getElementById('avgCalories').textContent = avgCalories;
+        document.getElementById('sumCalories').textContent = sumCalories;
+    }
+
+    // Добавить в дневную сумму
+    function addToDaily(productName, calories) {
+        dailyCalories.push({
+            product: productName,
+            calories: calories,
+            time: new Date().toLocaleTimeString()
+        });
+        localStorage.setItem('dailyCalories', JSON.stringify(dailyCalories));
+        updateCalorieStats();
+        showMessage(`➕ ${productName} добавлен в дневной рацион (+${calories} ккал)`, 'success');
+    }
+
+    // Обновить статистику калорий за день
+    function updateCalorieStats() {
+        const totalDaily = dailyCalories.reduce((sum, item) => sum + item.calories, 0);
+
+        // Создаем или обновляем блок статистики
+        let statsDiv = document.getElementById('dailyStats');
+        if (!statsDiv) {
+            statsDiv = document.createElement('div');
+            statsDiv.id = 'dailyStats';
+            statsDiv.className = 'calorie-stats';
+            statsDiv.innerHTML = `
+                <div class="stat-item">
+                    <div class="stat-label">Съедено за день</div>
+                    <div class="stat-value" id="dailyTotal">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Осталось (2000)</div>
+                    <div class="stat-value" id="dailyRemaining">2000</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Продуктов съедено</div>
+                    <div class="stat-value" id="dailyCount">0</div>
+                </div>
+            `;
+            document.querySelector('.product-list').before(statsDiv);
+        }
+
+        document.getElementById('dailyTotal').textContent = totalDaily;
+        document.getElementById('dailyRemaining').textContent = 2000 - totalDaily;
+        document.getElementById('dailyCount').textContent = dailyCalories.length;
+    }
+
+    // Сбросить дневную сумму
+    function resetDailySum() {
+        if (confirm('Сбросить дневной счетчик калорий?')) {
+            dailyCalories = [];
+            localStorage.setItem('dailyCalories', JSON.stringify(dailyCalories));
+            updateCalorieStats();
+            showMessage('Дневной счетчик сброшен', 'success');
+        }
+    }
+
+    // Показать сообщение
+    function showMessage(text, type) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.style.display = 'block';
+        messageDiv.className = type;
+        messageDiv.textContent = text;
+        messageDiv.style.animation = 'none';
+        messageDiv.offsetHeight;
+        messageDiv.style.animation = 'slideIn 0.3s ease';
+
+        setTimeout(() => {
+            messageDiv.style.animation = 'fadeOut 0.3s ease';
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 300);
+        }, 3000);
+    }
+</script>
+</body>
+</html>
